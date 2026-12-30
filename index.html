@@ -58,9 +58,12 @@
 
   <footer class="reserve" aria-label="Réserve de pions">
     <button type="button" id="btn-pion" class="nouveau-pion">Créer un pion</button>
-    <button type="button" id="btn-coffre" class="nouveau-pion">Créer un coffre</button>
     <ul id="liste-pions"></ul>
     <p id="aide-reserve">Tes pions apparaîtront ici. Clique dessus ou fais-les glisser sur la carte.</p>
+    <div class="icones" role="group" aria-label="Icônes">
+      <ul id="liste-icones"></ul>
+      <button type="button" id="btn-icone" class="nouveau-pion">Ajouter une icône</button>
+    </div>
   </footer>
 
   <section id="des" class="des" aria-label="Lancer des dés" hidden>
@@ -115,9 +118,6 @@
             <label><input type="radio" name="type" value="ennemi"> Ennemi</label>
             <label><input type="radio" name="type" value="pnj"> PNJ</label>
           </fieldset>
-          <label id="champ-contenu">Contenu du coffre
-            <textarea id="pion-contenu" rows="5" maxlength="600" placeholder="30 pièces d'or, une clé rouillée…"></textarea>
-          </label>
           <p id="atelier-erreur" role="alert"></p>
         </div>
       </div>

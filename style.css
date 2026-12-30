@@ -148,22 +148,10 @@ main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
 }
 .jeton[data-type="ennemi"] { --anneau: var(--sang); }
 .jeton[data-type="pnj"] { --anneau: #557f38; }
-.jeton[data-type="coffre"] { --anneau: var(--laiton); }
 .pion { position: absolute; padding: 0; cursor: grab; touch-action: none; }
 .pion:active { transform: none; }
 .jeton:hover { border-color: var(--anneau); }
 .pion.choisi { outline: .07em dashed #ffd978; outline-offset: .12em; }
-.pion.ouvert::after {
-  content: "ouvert";
-  position: absolute;
-  left: 50%; bottom: -.12em;
-  transform: translateX(-50%);
-  background: var(--parchemin);
-  color: var(--encre);
-  font-size: .2em;
-  padding: 0 .4em;
-  border-radius: .3em;
-}
 
 .selection {
   position: absolute;
@@ -190,6 +178,44 @@ main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
 #liste-pions .jeton { width: 58px; height: 58px; font-size: 58px; padding: 0; touch-action: pan-x; }
 #liste-pions .nom { font-size: .8rem; line-height: 1.1; padding: 1px 4px; background: none; border: 0; box-shadow: none; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline dotted; }
 #aide-reserve { margin: 0; opacity: .85; }
+.reserve #liste-pions, .reserve #aide-reserve { flex: 1 1 0; }
+.icones { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 55%; padding-left: 12px; border-left: 2px solid rgba(199, 157, 78, .6); }
+#liste-icones { display: flex; gap: 8px; list-style: none; margin: 0; padding: 4px; overflow-x: auto; min-width: 0; }
+#liste-icones li { flex: none; position: relative; width: 58px; display: grid; justify-items: center; gap: 2px; font-size: .75rem; }
+#liste-icones span { max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icone {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 .06em .06em rgba(0, 0, 0, .8));
+}
+#liste-icones .icone { width: 46px; height: 46px; font-size: 46px; touch-action: pan-x; }
+#liste-icones .oter { position: absolute; top: -4px; right: -2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 1; font-size: .75rem; }
+.fantome.icone { width: 46px; height: 46px; font-size: 46px; margin: -23px; }
+
+/* Icônes accrochées sous un jeton, potency à gauche et count à droite */
+.etats { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 1.9em; display: flex; flex-wrap: wrap; justify-content: center; gap: .03em .12em; margin-top: .1em; line-height: 1; }
+.etat { display: flex; align-items: flex-end; }
+.etat img { width: .4em; height: .4em; object-fit: contain; display: block; filter: drop-shadow(0 .01em .02em #000); }
+.etat b {
+  font-size: .2em;
+  min-width: .7em;
+  color: #fff;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 3px #000;
+}
+.etat b:first-child { text-align: right; margin-right: -.2em; z-index: 1; }
+.etat b:last-child { margin-left: -.2em; z-index: 1; }
+
+/* Réglages des icônes d'un jeton */
+.selection .effet { display: grid; grid-template-columns: 30px 1fr 1fr 30px; align-items: end; gap: 6px; margin-top: 8px; }
+.effet img { width: 30px; height: 30px; object-fit: contain; }
+.effet label { display: grid; font-size: .8rem; font-weight: 700; }
+.effet input { width: 100%; min-width: 0; padding: 3px 6px; color: var(--encre); background: #f6ebcb; border: 1px solid #8a6a3a; border-radius: 3px; }
+.effet button { padding: 2px 0; height: 30px; }
+.selection .aide { font-size: .85rem; opacity: .8; }
+.pion.icone:hover { border: 0; }
 .fantome { position: fixed; z-index: 20; width: 58px; height: 58px; font-size: 58px; margin: -29px; pointer-events: none; opacity: .85; }
 
 /* ---------- Dés ---------- */
@@ -295,6 +321,9 @@ fieldset { border: 1px solid #8a6a3a; border-radius: 3px; display: grid; gap: 4p
   .cadre::before { inset: -8px; }
   .outils { max-width: calc(50% - 32px); }
   #aide-reserve { font-size: .85rem; }
+  .reserve { flex-wrap: wrap; row-gap: 6px; }
+  .icones { max-width: 100%; flex: 1 0 100%; padding-left: 0; border-left: 0; }
+  .icones .nouveau-pion { height: 56px; }
   .palette { width: 100px; padding: 6px; }
   .crayon .couleurs button { width: 25px; height: 25px; }
   .palette > button { padding: 3px 4px; font-size: .8rem; }

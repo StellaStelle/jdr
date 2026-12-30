@@ -10,22 +10,37 @@ const DIRS = {
   droite: { dx: 1,  dy: 0,  fleche: '▶', texte: 'à droite' },
 };
 
-// Image par défaut d'un coffre (dessin maison)
-const COFFRE = 'data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
-  '<rect width="100" height="100" fill="#3a2314"/>' +
-  '<path d="M22 48V40q0-16 28-16t28 16v8z" fill="#8a5a2c" stroke="#160c06" stroke-width="3"/>' +
-  '<rect x="22" y="48" width="56" height="28" fill="#74481f" stroke="#160c06" stroke-width="3"/>' +
-  '<path d="M33 27v49M67 27v49M22 48h56" stroke="#d9b05c" stroke-width="5" fill="none"/>' +
-  '<rect x="43" y="43" width="14" height="16" rx="2" fill="#f0d28a" stroke="#160c06" stroke-width="2"/>' +
-  '<circle cx="50" cy="50" r="2.5"/></svg>');
+// Icônes fournies (dessins maison)
+const svg = (contenu) => 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#160c06" stroke-width="4" stroke-linejoin="round">' +
+  contenu + '</svg>');
+
+const PRESETS = [
+  { id: 'crane', nom: 'Crâne', src: svg(
+    '<path fill="#eee6d0" d="M50 8C25 8 11 25 11 46c0 14 7 22 17 27v17h44V73c10-5 17-13 17-27C89 25 75 8 50 8z"/>' +
+    '<circle cx="33" cy="48" r="11" fill="#160c06"/><circle cx="67" cy="48" r="11" fill="#160c06"/>' +
+    '<path fill="#160c06" d="M50 58l-7 13h14z"/><path d="M41 78v12M50 78v12M59 78v12"/>') },
+  { id: 'coffre', nom: 'Coffre', src: svg(
+    '<path fill="#8a5a2c" d="M8 48V38q0-22 42-22t42 22v10z"/><path fill="#74481f" d="M8 48h84v38H8z"/>' +
+    '<path fill="none" stroke="#d9b05c" stroke-width="7" d="M25 21v64M75 21v64M10 48h80"/>' +
+    '<rect x="39" y="40" width="22" height="24" rx="3" fill="#f0d28a"/><circle cx="50" cy="51" r="4" fill="#160c06"/>') },
+  { id: 'feu', nom: 'Feu', src: svg(
+    '<path fill="#d62f14" d="M50 4c4 20 33 28 33 58 0 20-15 33-33 33S17 82 17 63c0-13 7-22 14-29 1 9 5 13 9 15C35 30 45 18 50 4z"/>' +
+    '<path fill="#ffb21c" stroke="none" d="M52 42c2 14 18 19 18 33 0 11-9 17-19 17s-19-7-19-18c0-9 7-14 11-20 1 6 3 8 6 9-3-9 0-16 3-21z"/>') },
+  { id: 'poison', nom: 'Poison', src: svg(
+    '<path fill="#6fce3a" d="M50 5C38 28 18 45 18 64a32 31 0 0 0 64 0C82 45 62 28 50 5z"/>' +
+    '<g fill="#d8ffc0" stroke="none"><circle cx="39" cy="62" r="9"/><circle cx="62" cy="74" r="6"/><circle cx="60" cy="52" r="4"/></g>') },
+  { id: 'paralysie', nom: 'Paralysie', src: svg(
+    '<path fill="#ffd60a" d="M58 4L18 57h24L34 96l48-58H55L70 4z"/>') },
+];
 
 const etatVide = () => ({
   cellule: null,        // { w, h } fixé par la première image
   tuiles: {},           // "x,y" -> id d'image
   courante: '0,0',
   pions: [],            // modèles : { id, nom, type, img, contenu }
-  poses: [],            // pions sur la carte : { id, pion, u, v, taille, ouvert }
+  poses: [],            // sur la carte : { id, pion | icone, u, v, taille, effets }
+  icones: [],           // icônes importées : { id, nom, img }
   fiches: [],           // { id, nom, img }
   fiche: null,
   traits: [],           // dessins : { couleur, epaisseur, points: [[u, v], …] }
@@ -42,7 +57,30 @@ let couleur = '#111111';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const cle = (x, y) => `${x},${y}`;
 const coords = (k) => k.split(',').map(Number);
-const urlDe = (id) => images.get(id)?.url ?? COFFRE;
+const urlDe = (id) => images.get(id)?.url ?? '';
+
+function iconeDe(id) {
+  const preset = PRESETS.find((i) => i.id === id);
+  if (preset) return preset;
+  const perso = etat.icones.find((i) => i.id === id);
+  return perso && { ...perso, src: urlDe(perso.img) };
+}
+
+/* Les anciens jetons coffre deviennent des icônes (le contenu noté est gardé) */
+function migrer(partie) {
+  for (const pion of partie.pions.filter((p) => p.type === 'coffre')) {
+    let icone = 'coffre';
+    if (pion.img) {
+      icone = pion.id;
+      partie.icones.push({ id: pion.id, nom: pion.nom, img: pion.img });
+    }
+    partie.poses = partie.poses.map((p) => (p.pion === pion.id
+      ? { id: p.id, icone, u: p.u, v: p.v, taille: p.taille, note: pion.contenu }
+      : p));
+  }
+  partie.pions = partie.pions.filter((p) => p.type !== 'coffre');
+  return partie;
+}
 
 /* ---------- Sauvegarde dans le navigateur (IndexedDB) ---------- */
 let base = null;
@@ -87,6 +125,7 @@ function nettoyer() {
   const utiles = new Set([
     ...Object.values(etat.tuiles),
     ...etat.pions.map((p) => p.img),
+    ...etat.icones.map((i) => i.img),
     ...etat.fiches.map((f) => f.img),
   ]);
   for (const [id, image] of images) {
@@ -330,6 +369,16 @@ function jeton(pion) {
   return b;
 }
 
+function boutonIcone(icone) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'icone';
+  b.style.backgroundImage = `url("${icone.src}")`;
+  b.title = icone.nom;
+  b.setAttribute('aria-label', icone.nom);
+  return b;
+}
+
 function styliserPose(el, pose) {
   const { w, h } = etat.cellule;
   const d = pose.taille * w;
@@ -342,13 +391,43 @@ function styliserPose(el, pose) {
   });
 }
 
+/* Les icônes accrochées à un jeton : potency | icône | count */
+function remplirEtats(el, pose) {
+  el.querySelector('.etats')?.remove();
+  const rangee = document.createElement('span');
+  rangee.className = 'etats';
+  const lus = [];
+  for (const effet of pose.effets ?? []) {
+    const icone = iconeDe(effet.icone);
+    if (!icone) continue;
+    const bloc = document.createElement('span');
+    bloc.className = 'etat';
+    const potency = document.createElement('b');
+    potency.textContent = effet.potency;
+    const img = document.createElement('img');
+    img.src = icone.src;
+    img.alt = '';
+    img.draggable = false;
+    const count = document.createElement('b');
+    count.textContent = effet.count;
+    bloc.append(potency, img, count);
+    rangee.append(bloc);
+    lus.push(`${icone.nom} potency ${effet.potency || '–'} count ${effet.count || '–'}`);
+  }
+  el.append(rangee);
+  const nom = modele(pose.pion).nom;
+  el.setAttribute('aria-label', [nom, ...lus].join(', '));
+}
+
 function elementPose(pose) {
-  const el = jeton(modele(pose.pion));
+  const libre = Boolean(pose.icone);
+  const el = libre ? boutonIcone(iconeDe(pose.icone)) : jeton(modele(pose.pion));
   el.classList.add('pion');
+  el.classList.toggle('libre', libre);
   el.classList.toggle('choisi', pose.id === choisi);
-  el.classList.toggle('ouvert', Boolean(pose.ouvert));
   el.dataset.id = pose.id;
   styliserPose(el, pose);
+  if (!libre) remplirEtats(el, pose);
   el.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectionner(pose.id); }
     if (e.key === 'Delete') enleverPose(pose.id);
@@ -371,31 +450,81 @@ function enleverPose(id) {
   dessiner();
 }
 
+/* Accrocher une icône à un jeton */
+function attacher(pose, iconeId) {
+  pose.effets ??= [];
+  if (!pose.effets.some((e) => e.icone === iconeId)) {
+    pose.effets.push({ icone: iconeId, potency: '', count: '' });
+  }
+  choisi = pose.id;
+  sauver();
+  dessiner();
+}
+
+function ligneEffet(pose, effet) {
+  const icone = iconeDe(effet.icone);
+  const ligne = document.createElement('div');
+  ligne.className = 'effet';
+  const img = document.createElement('img');
+  img.src = icone.src;
+  img.alt = icone.nom;
+  img.title = icone.nom;
+  ligne.append(img);
+  for (const [champ, titre] of [['potency', 'Potency'], ['count', 'Count']]) {
+    const label = document.createElement('label');
+    label.textContent = titre;
+    const saisie = document.createElement('input');
+    saisie.type = 'text';
+    saisie.inputMode = 'numeric';
+    saisie.maxLength = 3;
+    saisie.value = effet[champ];
+    saisie.addEventListener('input', () => {
+      effet[champ] = saisie.value = saisie.value.replace(/\D/g, '');
+      sauver();
+      const el = document.querySelector(`.pion[data-id="${CSS.escape(pose.id)}"]`);
+      if (el) remplirEtats(el, pose);
+    });
+    label.append(saisie);
+    ligne.append(label);
+  }
+  const oter = bouton('✕', () => {
+    pose.effets = pose.effets.filter((e) => e !== effet);
+    sauver();
+    dessiner();
+  });
+  oter.setAttribute('aria-label', `Retirer ${icone.nom}`);
+  ligne.append(oter);
+  return ligne;
+}
+
 function dessinerSelection() {
   const boite = $('#selection');
   const pose = etat.poses.find((p) => p.id === choisi);
   boite.hidden = !pose;
   boite.textContent = '';
   if (!pose) return;
-  const pion = modele(pose.pion);
+  const libre = Boolean(pose.icone);
   const titre = document.createElement('h2');
-  titre.textContent = pion.nom;
+  titre.textContent = libre ? iconeDe(pose.icone).nom : modele(pose.pion).nom;
   boite.append(titre);
 
-  const coffre = pion.type === 'coffre';
-  if (coffre) {
-    const contenu = document.createElement('p');
-    contenu.textContent = pion.contenu || 'Aucun contenu noté.';
-    contenu.hidden = !pose.ouvert;
-    boite.append(contenu);
+  if (libre && pose.note) {
+    const note = document.createElement('p');
+    note.textContent = pose.note;
+    boite.append(note);
+  }
+  if (!libre) {
+    for (const effet of pose.effets ?? []) {
+      if (iconeDe(effet.icone)) boite.append(ligneEffet(pose, effet));
+    }
+    const aide = document.createElement('p');
+    aide.className = 'aide';
+    aide.textContent = 'Clique sur une icône en bas pour l\'ajouter à ce jeton.';
+    boite.append(aide);
   }
 
   const actions = document.createElement('div');
   const retoucher = (changer) => () => { changer(); sauver(); dessiner(); };
-  if (coffre) {
-    actions.append(bouton(pose.ouvert ? 'Fermer le coffre' : 'Ouvrir le coffre',
-      retoucher(() => { pose.ouvert = !pose.ouvert; }), 'laiton'));
-  }
   actions.append(
     bouton('Plus petit', retoucher(() => { pose.taille = Math.max(.02, pose.taille / 1.25); })),
     bouton('Plus grand', retoucher(() => { pose.taille = Math.min(.5, pose.taille * 1.25); })),
@@ -405,25 +534,31 @@ function dessinerSelection() {
   boite.append(actions);
 }
 
-/* Poser un pion à un endroit de l'écran (ou au centre) */
-function poser(pionId, ecranX, ecranY) {
+/* Le jeton (pas une icône libre) qui se trouve sous un point de l'écran */
+function jetonSous(x, y) {
+  const el = document.elementsFromPoint(x, y)
+    .map((e) => e.closest('.pion:not(.libre)'))
+    .find(Boolean);
+  return el && etat.poses.find((p) => p.id === el.dataset.id);
+}
+
+/* Poser un pion ou une icône à un endroit de l'écran (ou au centre) */
+function poser(quoi, ecranX, ecranY) {
   if (!etat.cellule) return dire('Importe d\'abord une carte pour y poser tes pions.');
   const { w, h } = etat.cellule;
-  const r = $('#vue').getBoundingClientRect();
-  let x, y;
+  let u, v;
   if (ecranX === undefined) {
-    ({ x, y } = camera);
-    const libre = () => !etat.poses.some((p) => Math.hypot(p.u * w - x, p.v * h - y) < w * .03);
-    while (!libre()) x += w * .08;
+    let { x, y } = camera;
+    const occupe = () => etat.poses.some((p) => Math.hypot(p.u * w - x, p.v * h - y) < w * .03);
+    while (occupe()) x += w * .08;
+    [u, v] = [x / w, y / h];
   } else {
-    x = camera.x + (ecranX - r.left - r.width / 2) / camera.z;
-    y = camera.y + (ecranY - r.top - r.height / 2) / camera.z;
+    [u, v] = pointCarte(ecranX, ecranY);
   }
-  if (!etat.tuiles[cle(Math.floor(x / w), Math.floor(y / h))]) {
-    return dire('Pose le pion sur une partie de la carte.');
+  if (!etat.tuiles[cle(Math.floor(u), Math.floor(v))]) {
+    return dire('Pose-le sur une partie de la carte.');
   }
-  const pose = { id: uid(), pion: pionId, u: x / w, v: y / h, taille: .08, ouvert: false };
-  etat.poses.push(pose);
+  etat.poses.push({ id: uid(), ...quoi, u, v, taille: quoi.icone ? .06 : .08 });
   choisi = null;
   sauver();
   dessiner();
@@ -498,7 +633,12 @@ function finGeste(e) {
   if (geste?.trait) {
     sauver();
   } else if (geste?.pose) {
-    if (geste.bouge) sauver();
+    const cible = geste.bouge && geste.pose.icone && e.type === 'pointerup' && jetonSous(e.clientX, e.clientY);
+    if (cible) {
+      const { id, icone } = geste.pose;
+      etat.poses = etat.poses.filter((p) => p.id !== id);
+      attacher(cible, icone);
+    } else if (geste.bouge) sauver();
     else selectionner(geste.pose.id);
   } else if (geste && !geste.bouge) {
     selectionner(null);
@@ -611,73 +751,129 @@ function dessinerReserve() {
   for (const pion of etat.pions) {
     const li = document.createElement('li');
     const j = jeton(pion);
-    j.addEventListener('pointerdown', (e) => glisserDepuisReserve(e, pion));
-    j.addEventListener('click', (e) => { if (e.detail === 0) poser(pion.id); }); // clavier
-    const nom = bouton(pion.nom, () => ouvrirAtelier(pion.type, pion), 'nom');
+    brancher(j, () => jeton(pion),
+      () => poser({ pion: pion.id }),
+      (x, y) => poser({ pion: pion.id }, x, y));
+    const nom = bouton(pion.nom, () => ouvrirAtelier(pion), 'nom');
     nom.title = `Modifier ${pion.nom}`;
     li.append(j, nom);
     liste.append(li);
   }
 }
 
-function glisserDepuisReserve(e, pion) {
-  if (e.button !== 0) return;
-  const depart = { x: e.clientX, y: e.clientY };
-  let fantome = null;
-  const bouger = (ev) => {
-    if (!fantome && Math.hypot(ev.clientX - depart.x, ev.clientY - depart.y) < 8) return;
-    if (!fantome) {
-      fantome = jeton(pion);
-      fantome.classList.add('fantome');
-      document.body.append(fantome);
-    }
-    fantome.style.left = `${ev.clientX}px`;
-    fantome.style.top = `${ev.clientY}px`;
-  };
-  const finir = (ev) => {
-    removeEventListener('pointermove', bouger);
-    removeEventListener('pointerup', finir);
-    removeEventListener('pointercancel', finir);
-    fantome?.remove();
-    if (ev.type === 'pointercancel') return;
-    if (!fantome) return poser(pion.id);
-    if (document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#vue')) {
-      poser(pion.id, ev.clientX, ev.clientY);
-    }
-  };
-  addEventListener('pointermove', bouger);
-  addEventListener('pointerup', finir);
-  addEventListener('pointercancel', finir);
+/* Un élément de la réserve : clic, ou glisser jusqu'à la carte */
+function brancher(el, copie, auClic, auDepot) {
+  el.addEventListener('click', (e) => { if (e.detail === 0) auClic(); }); // clavier
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const depart = { x: e.clientX, y: e.clientY };
+    let fantome = null;
+    const bouger = (ev) => {
+      if (!fantome && Math.hypot(ev.clientX - depart.x, ev.clientY - depart.y) < 8) return;
+      if (!fantome) {
+        fantome = copie();
+        fantome.classList.add('fantome');
+        document.body.append(fantome);
+      }
+      fantome.style.left = `${ev.clientX}px`;
+      fantome.style.top = `${ev.clientY}px`;
+    };
+    const finir = (ev) => {
+      removeEventListener('pointermove', bouger);
+      removeEventListener('pointerup', finir);
+      removeEventListener('pointercancel', finir);
+      fantome?.remove();
+      if (ev.type === 'pointercancel') return;
+      if (!fantome) return auClic();
+      if (document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#vue')) {
+        auDepot(ev.clientX, ev.clientY);
+      }
+    };
+    addEventListener('pointermove', bouger);
+    addEventListener('pointerup', finir);
+    addEventListener('pointercancel', finir);
+  });
 }
+
+/* ---------- Icônes ---------- */
+function dessinerIcones() {
+  const liste = $('#liste-icones');
+  liste.textContent = '';
+  for (const { id } of [...PRESETS, ...etat.icones]) {
+    const icone = iconeDe(id);
+    const li = document.createElement('li');
+    const b = boutonIcone(icone);
+    brancher(b, () => boutonIcone(icone),
+      () => {
+        const pose = etat.poses.find((p) => p.id === choisi && p.pion);
+        if (pose) attacher(pose, id);
+        else poser({ icone: id });
+      },
+      (x, y) => {
+        const cible = jetonSous(x, y);
+        if (cible) attacher(cible, id);
+        else poser({ icone: id }, x, y);
+      });
+    const nom = document.createElement('span');
+    nom.textContent = icone.nom;
+    li.append(b, nom);
+    if (etat.icones.some((i) => i.id === id)) {
+      const oter = bouton('✕', () => supprimerIcone(id), 'oter');
+      oter.setAttribute('aria-label', `Supprimer l'icône ${icone.nom}`);
+      li.append(oter);
+    }
+    liste.append(li);
+  }
+}
+
+function supprimerIcone(id) {
+  if (!confirm(`Supprimer l'icône « ${iconeDe(id).nom} » de la réserve, de la carte et des jetons ?`)) return;
+  etat.icones = etat.icones.filter((i) => i.id !== id);
+  etat.poses = etat.poses.filter((p) => p.icone !== id);
+  for (const p of etat.poses) {
+    if (p.effets) p.effets = p.effets.filter((e) => e.icone !== id);
+  }
+  choisi = null;
+  nettoyer();
+  sauver();
+  dessinerIcones();
+  dessiner();
+}
+
+/* Une image importée devient une icône (réduite, transparence conservée) */
+$('#btn-icone').addEventListener('click', () => choisirImage(async (fichier, bitmap) => {
+  const k = Math.min(1, 256 / Math.max(bitmap.width, bitmap.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bitmap.width * k));
+  c.height = Math.max(1, Math.round(bitmap.height * k));
+  c.getContext('2d').drawImage(bitmap, 0, 0, c.width, c.height);
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  const nom = fichier.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'Icône';
+  etat.icones.push({ id: uid(), nom, img: ajouterImage(blob) });
+  sauver();
+  dessinerIcones();
+}));
 
 /* ---------- Atelier : créer et recadrer un pion ---------- */
 const toile = $('#toile');
 const ctx = toile.getContext('2d');
 let brouillon = null; // { pion, type, source, x, y, zoom }
 
-function ouvrirAtelier(type, pion = null) {
-  brouillon = { pion, type, source: null, x: 0, y: 0, zoom: 1 };
-  const coffre = type === 'coffre';
-  const nomType = coffre ? 'coffre' : 'pion';
-  $('#atelier-titre').textContent = `${pion ? 'Modifier le' : 'Créer un'} ${nomType}`;
-  $('#form-pion [type="submit"]').textContent = `Enregistrer le ${nomType}`;
-  $('#btn-supprimer-pion').textContent = `Supprimer le ${nomType}`;
+function ouvrirAtelier(pion = null) {
+  brouillon = { pion, source: null, x: 0, y: 0, zoom: 1 };
+  $('#atelier-titre').textContent = pion ? 'Modifier le pion' : 'Créer un pion';
   $('#btn-supprimer-pion').hidden = !pion;
-  $('#pion-types').hidden = coffre;
-  $('#champ-contenu').hidden = !coffre;
   $('#pion-nom').value = pion?.nom ?? '';
-  $('#pion-contenu').value = pion?.contenu ?? '';
   $('#atelier-erreur').textContent = '';
   $('#zoom').value = 1;
-  if (!coffre) document.querySelector(`[name="type"][value="${pion?.type ?? 'perso'}"]`).checked = true;
+  document.querySelector(`[name="type"][value="${pion?.type ?? 'perso'}"]`).checked = true;
   dessinerToile();
-  // Image actuelle (ou coffre par défaut) affichée en aperçu
-  const actuelle = pion?.img ? urlDe(pion.img) : coffre ? COFFRE : null;
-  if (actuelle) {
+  // Image actuelle affichée en aperçu
+  if (pion) {
     const apercu = new Image();
     const session = brouillon;
     apercu.onload = () => { if (brouillon === session && !session.source) dessinerToile(apercu); };
-    apercu.src = actuelle;
+    apercu.src = urlDe(pion.img);
   }
   $('#atelier').showModal();
 }
@@ -771,19 +967,17 @@ toile.addEventListener('keydown', (e) => {
 $('#form-pion').addEventListener('submit', async (e) => {
   e.preventDefault();
   const b = brouillon;
-  const coffre = b.type === 'coffre';
-  if (!coffre && !b.source && !b.pion) {
+  if (!b.source && !b.pion) {
     $('#atelier-erreur').textContent = 'Importe une image pour ce pion.';
     return;
   }
-  const type = coffre ? 'coffre' : document.querySelector('[name="type"]:checked').value;
-  const parDefaut = { perso: 'Personnage', ennemi: 'Ennemi', pnj: 'PNJ', coffre: 'Coffre' }[type];
+  const type = document.querySelector('[name="type"]:checked').value;
+  const parDefaut = { perso: 'Personnage', ennemi: 'Ennemi', pnj: 'PNJ' }[type];
   const pion = b.pion ?? { id: uid(), img: null };
   if (b.source) pion.img = ajouterImage(await decouper());
   Object.assign(pion, {
     type,
     nom: $('#pion-nom').value.trim() || parDefaut,
-    contenu: coffre ? $('#pion-contenu').value.trim() : '',
   });
   if (!b.pion) etat.pions.push(pion);
   $('#atelier').close();
@@ -948,10 +1142,11 @@ $('#btn-charger').addEventListener('click', () => {
 });
 
 function remplacerPartie(nouvel) {
-  etat = nouvel;
+  etat = migrer(nouvel);
   nettoyer();
   sauver();
   dessinerReserve();
+  dessinerIcones();
   dessinerFiches();
   allerA(etat.courante, false);
 }
@@ -989,8 +1184,7 @@ $('#btn-retirer').addEventListener('click', retirerTuile);
 $('#btn-ensemble').addEventListener('click', voirEnsemble);
 $('#btn-zoom-plus').addEventListener('click', () => zoomer(1.3));
 $('#btn-zoom-moins').addEventListener('click', () => zoomer(1 / 1.3));
-$('#btn-pion').addEventListener('click', () => ouvrirAtelier('perso'));
-$('#btn-coffre').addEventListener('click', () => ouvrirAtelier('coffre'));
+$('#btn-pion').addEventListener('click', () => ouvrirAtelier());
 $('#btn-annuler').addEventListener('click', () => $('#atelier').close());
 
 addEventListener('keydown', (e) => {
@@ -1020,11 +1214,13 @@ new ResizeObserver(() => {
       const blob = await lire('images', 'get', id);
       images.set(id, { blob, url: URL.createObjectURL(blob) });
     }
-    etat = { ...etatVide(), ...(await lire('partie', 'get', 'etat')) };
+    etat = migrer({ ...etatVide(), ...(await lire('partie', 'get', 'etat')) });
+    sauver();
   } catch {
     dire('Ce navigateur bloque la sauvegarde. Exporte ta partie avant de fermer.');
   }
   dessinerReserve();
+  dessinerIcones();
   dessinerFiches();
   allerA(etat.courante, false);
 })();
