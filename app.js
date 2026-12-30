@@ -28,6 +28,7 @@ const etatVide = () => ({
   poses: [],            // pions sur la carte : { id, pion, u, v, taille, ouvert }
   fiches: [],           // { id, nom, img }
   fiche: null,
+  traits: [],           // dessins : { couleur, epaisseur, points: [[u, v], …] }
 });
 
 let etat = etatVide();
@@ -35,6 +36,8 @@ const camera = { x: 500, y: 350, z: 1 };
 const images = new Map(); // id -> { blob, url }
 let choisi = null;        // id du pion posé sélectionné
 let ensemble = false;     // vue « toute la carte »
+let crayon = false;
+let couleur = '#111111';
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const cle = (x, y) => `${x},${y}`;
@@ -223,10 +226,12 @@ function retirerTuile() {
   const k = etat.courante;
   delete etat.tuiles[k];
   etat.poses = etat.poses.filter((p) => cle(Math.floor(p.u), Math.floor(p.v)) !== k);
+  etat.traits = etat.traits.flatMap((t) => couperTrait(t, k));
   const reste = Object.keys(etat.tuiles);
   if (!reste.length) {
     etat.cellule = null;
     etat.poses = [];
+    etat.traits = [];
     etat.courante = '0,0';
   }
   nettoyer();
@@ -255,6 +260,7 @@ function dessiner() {
       tuile.append(img);
       monde.append(tuile);
     }
+    monde.append(coucheDessin());
     for (const pose of etat.poses) monde.append(elementPose(pose));
   }
   dessinerCommandes();
@@ -274,6 +280,7 @@ function dessinerCommandes() {
   const carte = Boolean(etat.cellule);
   $('#vide').hidden = carte;
   $('#outils').hidden = !carte;
+  $('#crayon').hidden = !carte;
   $('#btn-ensemble').textContent = ensemble ? 'Revenir à la partie' : 'Toute la carte';
   const [x, y] = coords(etat.courante);
 
@@ -428,14 +435,20 @@ let geste = null;
 
 $('#vue').addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !etat.cellule || e.target.closest('#vide')) return;
+  e.preventDefault(); // pas de sélection ni de glisser natif pendant le geste
+  getSelection().removeAllRanges();
   $('#vue').setPointerCapture(e.pointerId);
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   $('#monde').classList.remove('glisse');
-  const el = e.target.closest('.pion');
-  if (doigts.size === 1) {
+  const el = crayon ? null : e.target.closest('.pion');
+  if (doigts.size === 1 && crayon) {
+    geste = commencerTrait(e);
+  } else if (doigts.size === 1) {
     geste = { el, pose: el && etat.poses.find((p) => p.id === el.dataset.id), x: e.clientX, y: e.clientY, bouge: false };
     $('#vue').classList.add('saisie');
   } else if (geste) {
+    if (geste.trait) annulerTrait(geste.trait); // deux doigts : pas un dessin
+    geste.trait = null;
     geste.pose = null; // deux doigts : on zoome
     geste.bouge = true;
   }
@@ -452,6 +465,13 @@ $('#vue').addEventListener('pointermove', (e) => {
     const d1 = Math.hypot(apres.x - autre.x, apres.y - autre.y);
     doigts.set(e.pointerId, apres);
     if (d0) zoomer(d1 / d0, (apres.x + autre.x) / 2, (apres.y + autre.y) / 2);
+    return;
+  }
+
+  if (geste.trait) {
+    doigts.set(e.pointerId, apres);
+    geste.trait.points.push(pointCarte(apres.x, apres.y));
+    geste.chemin.setAttribute('d', tracer(geste.trait));
     return;
   }
 
@@ -475,7 +495,9 @@ $('#vue').addEventListener('pointermove', (e) => {
 function finGeste(e) {
   if (!doigts.delete(e.pointerId) || doigts.size) return;
   $('#vue').classList.remove('saisie');
-  if (geste?.pose) {
+  if (geste?.trait) {
+    sauver();
+  } else if (geste?.pose) {
     if (geste.bouge) sauver();
     else selectionner(geste.pose.id);
   } else if (geste && !geste.bouge) {
@@ -490,6 +512,96 @@ $('#vue').addEventListener('wheel', (e) => {
   $('#monde').classList.remove('glisse');
   zoomer(Math.exp(-e.deltaY * .0015), e.clientX, e.clientY);
 }, { passive: false });
+
+/* ---------- Crayon ---------- */
+const COULEURS = {
+  Noir: '#111111', Blanc: '#ffffff', Gris: '#8c8c8c',
+  Bleu: '#1f6fe0', Rouge: '#d62828', Jaune: '#ffd60a',
+  Vert: '#2a9d3f', Orange: '#f77f00', Mauve: '#9d4edd',
+};
+
+/* Position à l'écran -> position sur la carte (en parties) */
+function pointCarte(ecranX, ecranY) {
+  const r = $('#vue').getBoundingClientRect();
+  const x = camera.x + (ecranX - r.left - r.width / 2) / camera.z;
+  const y = camera.y + (ecranY - r.top - r.height / 2) / camera.z;
+  return [x / etat.cellule.w, y / etat.cellule.h];
+}
+
+function tracer(trait) {
+  const { w, h } = etat.cellule;
+  const p = trait.points.map(([u, v]) => `${(u * w).toFixed(1)} ${(v * h).toFixed(1)}`);
+  return `M${p[0]}L${p.join(' ')}`;
+}
+
+function cheminDe(trait) {
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  c.setAttribute('d', tracer(trait));
+  c.setAttribute('stroke', trait.couleur);
+  c.setAttribute('stroke-width', trait.epaisseur);
+  return c;
+}
+
+function coucheDessin() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('dessin');
+  svg.append(...etat.traits.map(cheminDe));
+  return svg;
+}
+
+function commencerTrait(e) {
+  // Épaisseur constante à l'écran au moment où l'on dessine
+  const trait = { couleur, epaisseur: 5 / camera.z, points: [pointCarte(e.clientX, e.clientY)] };
+  etat.traits.push(trait);
+  const chemin = cheminDe(trait);
+  $('.dessin').append(chemin);
+  return { trait, chemin };
+}
+
+function annulerTrait(trait = etat.traits.at(-1)) {
+  if (!trait) return;
+  etat.traits = etat.traits.filter((t) => t !== trait);
+  sauver();
+  dessiner();
+}
+
+/* Garde les morceaux d'un trait situés hors de la partie k */
+function couperTrait(trait, k) {
+  const morceaux = [[]];
+  for (const [u, v] of trait.points) {
+    if (cle(Math.floor(u), Math.floor(v)) === k) morceaux.push([]);
+    else morceaux.at(-1).push([u, v]);
+  }
+  return morceaux.filter((points) => points.length).map((points) => ({ ...trait, points }));
+}
+
+function activerCrayon(actif) {
+  crayon = actif;
+  $('#btn-crayon').setAttribute('aria-pressed', actif);
+  $('#palette').hidden = !actif;
+  $('#vue').classList.toggle('dessine', actif);
+  if (actif) selectionner(null);
+}
+
+for (const [nom, valeur] of Object.entries(COULEURS)) {
+  const b = bouton('', () => {
+    couleur = valeur;
+    for (const autre of $('#couleurs').children) autre.setAttribute('aria-pressed', autre === b);
+  });
+  b.style.background = valeur;
+  b.title = nom;
+  b.setAttribute('aria-label', nom);
+  b.setAttribute('aria-pressed', valeur === couleur);
+  $('#couleurs').append(b);
+}
+$('#btn-crayon').addEventListener('click', () => activerCrayon(!crayon));
+$('#btn-annuler-trait').addEventListener('click', () => annulerTrait());
+$('#btn-effacer').addEventListener('click', () => {
+  if (!etat.traits.length || !confirm('Effacer tous les dessins de la carte ?')) return;
+  etat.traits = [];
+  sauver();
+  dessiner();
+});
 
 /* ---------- Réserve de pions ---------- */
 function dessinerReserve() {
@@ -804,7 +916,7 @@ $('#fichier-partie').addEventListener('change', async (e) => {
 });
 
 $('#btn-nouveau').addEventListener('click', () => {
-  if (confirm('Effacer la carte, les pions et les fiches ? Exporte la partie avant si tu veux la garder.')) {
+  if (confirm('Effacer la carte, les dessins, les pions et les fiches ? Exporte la partie avant si tu veux la garder.')) {
     remplacerPartie(etatVide());
   }
 });
@@ -822,7 +934,8 @@ $('#btn-annuler').addEventListener('click', () => $('#atelier').close());
 
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
-  if (e.key === 'Escape') { selectionner(null); ouvrirFiche(false); }
+  if (e.key === 'Escape') { activerCrayon(false); selectionner(null); ouvrirFiche(false); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); annulerTrait(); }
   const dir = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' }[e.key];
   if (!dir || !etat.cellule) return;
   e.preventDefault();

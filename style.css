@@ -101,6 +101,8 @@ main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
   inset: 0;
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
 }
 .vue.saisie { cursor: grabbing; }
@@ -122,6 +124,15 @@ main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
 
 .outils { position: absolute; z-index: 3; top: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(50% - 44px); }
 .outils button { font-size: .9rem; padding: 4px 10px; }
+
+.crayon { position: absolute; z-index: 3; top: 8px; right: 8px; display: grid; justify-items: end; gap: 6px; }
+.crayon button { font-size: .9rem; padding: 4px 10px; }
+.crayon button[aria-pressed="true"] { border-color: #ffd978; outline: 2px solid #ffd978; }
+.palette { display: grid; gap: 6px; width: 124px; padding: 8px; background: rgba(20, 10, 5, .85); border-radius: 4px; }
+.couleurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; justify-items: center; }
+.crayon .couleurs button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--parchemin); }
+.dessin { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.vue.dessine, .vue.dessine .pion { cursor: crosshair; }
 
 .plan { position: absolute; z-index: 3; right: 8px; bottom: 8px; display: grid; gap: 3px; padding: 6px; background: rgba(20, 10, 5, .8); border-radius: 4px; max-width: 180px; max-height: 140px; overflow: auto; }
 .plan button { width: 20px; height: 15px; padding: 0; border-radius: 2px; background: var(--parchemin); box-shadow: none; }
@@ -251,6 +262,9 @@ fieldset { border: 1px solid #8a6a3a; border-radius: 3px; display: grid; gap: 4p
   .cadre::before { inset: -8px; }
   .outils { max-width: calc(50% - 32px); }
   #aide-reserve { font-size: .85rem; }
+  .palette { width: 100px; padding: 6px; }
+  .crayon .couleurs button { width: 25px; height: 25px; }
+  .palette > button { padding: 3px 4px; font-size: .8rem; }
   .nouveau-pion { max-width: 80px; font-size: .85rem; padding: 4px; }
 }
 

@@ -42,6 +42,14 @@
         <button type="button" id="btn-remplacer">Changer l'image</button>
         <button type="button" id="btn-retirer">Retirer cette partie</button>
       </div>
+      <div id="crayon" class="crayon" hidden>
+        <button type="button" id="btn-crayon" aria-pressed="false">✏️ Crayon</button>
+        <div id="palette" class="palette" hidden>
+          <div id="couleurs" class="couleurs" role="group" aria-label="Couleur du crayon"></div>
+          <button type="button" id="btn-annuler-trait">Annuler</button>
+          <button type="button" id="btn-effacer">Tout effacer</button>
+        </div>
+      </div>
       <div id="plan" class="plan" aria-label="Plan des parties" hidden></div>
       <div id="selection" class="selection" hidden></div>
     </section>
