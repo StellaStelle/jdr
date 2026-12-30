@@ -1,0 +1,23 @@
+# La Table
+
+Une table de jeu de rôle dans le navigateur : carte en plusieurs parties, pions, coffres et fiches ennemi.
+
+## Lancer le site
+
+Ouvre `index.html` dans un navigateur, ou publie-le avec GitHub Pages
+(Settings → Pages → Deploy from a branch → `main`, dossier `/ (root)`).
+
+## Utilisation
+
+- **Carte** : importe la première image, puis utilise les boutons `+` sur les bords pour en ajouter une en haut, en bas, à gauche ou à droite. Les flèches (à l'écran ou au clavier) passent d'une partie à l'autre. Fais glisser pour te déplacer, molette ou pincement pour zoomer. « Toute la carte » montre l'ensemble.
+- **Pions** : « Créer un pion » importe une image, à recadrer dans le cercle. Clique sur un pion de la réserve ou fais-le glisser sur la carte. Un même pion peut être posé plusieurs fois. Clique sur son nom pour le modifier.
+- **Coffres** : image par défaut ou la tienne ; le contenu noté s'affiche quand tu ouvres le coffre.
+- **Fiche ennemi** : importe les images d'information, clique dessus pour les agrandir.
+
+## Sauvegarde
+
+La partie est enregistrée automatiquement dans ton navigateur : les images ne sont pas envoyées en ligne
+ni ajoutées au dépôt. Pour la garder ou la passer sur un autre appareil, utilise « Exporter la partie »
+puis « Charger une partie ».
+
+Conseil : des images de carte de même format se raccordent sans bandes vides.

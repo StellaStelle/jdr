@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Table : carte et pions de jeu de rôle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barre">
+    <h1>La Table</h1>
+    <nav aria-label="Partie">
+      <button id="btn-sauver" type="button">Exporter la partie</button>
+      <button id="btn-charger" type="button">Charger une partie</button>
+      <button id="btn-nouveau" type="button">Nouvelle partie</button>
+      <button id="btn-fiche" type="button" class="laiton" aria-expanded="false" aria-controls="fiche">Fiche ennemi</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="cadre" aria-label="Carte">
+      <div id="vue" class="vue">
+        <div id="monde" class="monde"></div>
+        <div id="vide" class="vide">
+          <p>La table est vide.</p>
+          <button type="button" id="btn-premiere" class="laiton">Importer la première carte</button>
+        </div>
+      </div>
+
+      <div class="bord haut"   data-dir="haut"></div>
+      <div class="bord bas"    data-dir="bas"></div>
+      <div class="bord gauche" data-dir="gauche"></div>
+      <div class="bord droite" data-dir="droite"></div>
+
+      <div id="outils" class="outils" hidden>
+        <button type="button" id="btn-zoom-moins" aria-label="Dézoomer">−</button>
+        <button type="button" id="btn-zoom-plus" aria-label="Zoomer">+</button>
+        <button type="button" id="btn-ensemble">Toute la carte</button>
+        <button type="button" id="btn-remplacer">Changer l'image</button>
+        <button type="button" id="btn-retirer">Retirer cette partie</button>
+      </div>
+      <div id="plan" class="plan" aria-label="Plan des parties" hidden></div>
+      <div id="selection" class="selection" hidden></div>
+    </section>
+  </main>
+
+  <footer class="reserve" aria-label="Réserve de pions">
+    <button type="button" id="btn-pion" class="nouveau-pion">Créer un pion</button>
+    <button type="button" id="btn-coffre" class="nouveau-pion">Créer un coffre</button>
+    <ul id="liste-pions"></ul>
+    <p id="aide-reserve">Tes pions apparaîtront ici. Clique dessus ou fais-les glisser sur la carte.</p>
+  </footer>
+
+  <aside id="fiche" class="fiche" aria-label="Fiche ennemi" hidden>
+    <div class="fiche-tete">
+      <h2>Fiche ennemi</h2>
+      <button type="button" id="btn-fermer-fiche">Fermer</button>
+    </div>
+    <button type="button" id="btn-fiche-image" class="laiton">Importer une image</button>
+    <ul id="liste-fiches"></ul>
+    <div id="fiche-detail" hidden>
+      <label>Nom <input id="fiche-nom" type="text" maxlength="60" placeholder="Nom de l'ennemi"></label>
+      <button type="button" id="fiche-image" class="fiche-image" title="Agrandir">
+        <img alt="Informations de l'ennemi">
+      </button>
+      <button type="button" id="btn-fiche-retirer">Retirer cette fiche</button>
+    </div>
+    <p id="fiche-vide">Aucune fiche. Importe l'image avec les informations de l'ennemi.</p>
+  </aside>
+
+  <dialog id="atelier">
+    <form method="dialog" id="form-pion">
+      <h2 id="atelier-titre">Créer un pion</h2>
+      <div class="atelier-corps">
+        <div class="recadrage">
+          <canvas id="toile" width="320" height="320" tabindex="0" aria-label="Recadrage : glisse ou utilise les flèches pour déplacer l'image"></canvas>
+          <label>Zoom <input id="zoom" type="range" min="1" max="5" step="0.01" value="1"></label>
+          <button type="button" id="btn-image-pion">Importer une image</button>
+        </div>
+        <div class="reglages">
+          <label>Nom <input id="pion-nom" type="text" maxlength="40" autocomplete="off"></label>
+          <fieldset id="pion-types">
+            <legend>Type de pion</legend>
+            <label><input type="radio" name="type" value="perso" checked> Personnage</label>
+            <label><input type="radio" name="type" value="ennemi"> Ennemi</label>
+            <label><input type="radio" name="type" value="pnj"> PNJ</label>
+          </fieldset>
+          <label id="champ-contenu">Contenu du coffre
+            <textarea id="pion-contenu" rows="5" maxlength="600" placeholder="30 pièces d'or, une clé rouillée…"></textarea>
+          </label>
+          <p id="atelier-erreur" role="alert"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="btn-supprimer-pion">Supprimer le pion</button>
+        <button type="button" id="btn-annuler">Annuler</button>
+        <button type="submit" class="laiton">Enregistrer le pion</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="loupe" aria-label="Image agrandie">
+    <img alt="Informations de l'ennemi en grand">
+    <form method="dialog"><button class="laiton">Fermer</button></form>
+  </dialog>
+
+  <input type="file" id="fichier-image" accept="image/*" hidden>
+  <input type="file" id="fichier-partie" accept=".json,application/json" hidden>
+  <div id="message" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

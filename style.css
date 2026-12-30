@@ -1,0 +1,259 @@
+:root {
+  --noyer: #23140c;
+  --chene: #5b381f;
+  --feutre: #1f3b31;
+  --parchemin: #e8d8ae;
+  --laiton: #c79d4e;
+  --sang: #8e2c22;
+  --encre: #2a1c10;
+  --titre: "IM Fell English SC", "Palatino Linotype", Georgia, serif;
+  --texte: "Alegreya Sans", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  font: 500 16px/1.4 var(--texte);
+  color: var(--parchemin);
+  /* Planches de bois : joints, veinage et lumière au centre de la table */
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 190, 100, .16), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, .6)),
+    repeating-linear-gradient(0deg, transparent 0 138px, rgba(0, 0, 0, .55) 138px 141px, rgba(255, 220, 170, .07) 141px 142px),
+    repeating-linear-gradient(1deg, rgba(0, 0, 0, .13) 0 2px, transparent 2px 9px, rgba(255, 200, 130, .05) 9px 11px, transparent 11px 23px),
+    repeating-linear-gradient(-0.6deg, transparent 0 31px, rgba(0, 0, 0, .12) 31px 37px, transparent 37px 71px),
+    var(--chene);
+}
+
+button, input, textarea { font: inherit; }
+
+button {
+  cursor: pointer;
+  color: var(--parchemin);
+  background: linear-gradient(#4a2d1a, var(--noyer));
+  border: 1px solid #7a5530;
+  border-radius: 4px;
+  padding: 6px 12px;
+  box-shadow: 0 2px 0 #0e0704;
+}
+button:hover { border-color: var(--laiton); }
+button:active { transform: translateY(1px); box-shadow: 0 1px 0 #0e0704; }
+button.laiton {
+  color: var(--encre);
+  background: linear-gradient(160deg, #f0d28a, var(--laiton) 45%, #94702f);
+  border-color: #6d4f1d;
+  font-weight: 700;
+}
+:focus-visible { outline: 3px solid #ffd978; outline-offset: 2px; }
+
+h1, h2 { font-family: var(--titre); font-weight: 400; margin: 0; }
+
+.barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+}
+h1 { font-size: 2rem; text-shadow: 0 2px 3px #000; }
+.barre nav { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- Le cadre central ---------- */
+main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
+.cadre {
+  position: relative;
+  width: 100%;
+  max-width: 1300px;
+  border: 16px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(var(--feutre), var(--feutre)) padding-box,
+    linear-gradient(145deg, #6e4a2a, #2b180d 30%, #53341d 60%, #1c0f08) border-box;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .65), inset 0 0 0 2px var(--laiton), inset 0 0 40px rgba(0, 0, 0, .7);
+}
+/* Coins en laiton */
+.cadre::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  z-index: 4;
+  --c: linear-gradient(var(--laiton), var(--laiton));
+  background:
+    var(--c) 0 0 / 46px 7px, var(--c) 0 0 / 7px 46px,
+    var(--c) 100% 0 / 46px 7px, var(--c) 100% 0 / 7px 46px,
+    var(--c) 0 100% / 46px 7px, var(--c) 0 100% / 7px 46px,
+    var(--c) 100% 100% / 46px 7px, var(--c) 100% 100% / 7px 46px;
+  background-repeat: no-repeat;
+}
+
+.vue {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.vue.saisie { cursor: grabbing; }
+.monde { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.monde.glisse { transition: transform .35s ease; }
+.tuile { position: absolute; }
+.tuile img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; pointer-events: none; }
+
+.vide { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; }
+.vide p { font: 1.6rem var(--titre); margin: 0; }
+
+.bord { position: absolute; z-index: 3; }
+.bord.haut   { top: 8px; left: 50%; transform: translateX(-50%); }
+.bord.bas    { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.bord.gauche { left: 8px; top: 50%; transform: translateY(-50%); }
+.bord.droite { right: 8px; top: 50%; transform: translateY(-50%); }
+.bord button { min-width: 48px; height: 48px; border-radius: 24px; font-size: 1.4rem; line-height: 1; }
+.bord button.ajout { border: 2px dashed var(--laiton); background: rgba(35, 20, 12, .85); }
+
+.outils { position: absolute; z-index: 3; top: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(50% - 44px); }
+.outils button { font-size: .9rem; padding: 4px 10px; }
+
+.plan { position: absolute; z-index: 3; right: 8px; bottom: 8px; display: grid; gap: 3px; padding: 6px; background: rgba(20, 10, 5, .8); border-radius: 4px; max-width: 180px; max-height: 140px; overflow: auto; }
+.plan button { width: 20px; height: 15px; padding: 0; border-radius: 2px; background: var(--parchemin); box-shadow: none; }
+.plan button[aria-current="true"] { background: var(--sang); border-color: #ffd978; }
+
+/* ---------- Pions : des jetons posés sur la table ---------- */
+.jeton {
+  --anneau: #2f6f8f;
+  border-radius: 50%;
+  border: .09em solid var(--anneau);
+  background: var(--noyer) center / cover no-repeat;
+  box-shadow: 0 0 0 .025em var(--parchemin), 0 .08em 0 .02em #120904, 0 .14em .18em rgba(0, 0, 0, .6);
+}
+.jeton[data-type="ennemi"] { --anneau: var(--sang); }
+.jeton[data-type="pnj"] { --anneau: #557f38; }
+.jeton[data-type="coffre"] { --anneau: var(--laiton); }
+.pion { position: absolute; padding: 0; cursor: grab; touch-action: none; }
+.pion:active { transform: none; }
+.jeton:hover { border-color: var(--anneau); }
+.pion.choisi { outline: .07em dashed #ffd978; outline-offset: .12em; }
+.pion.ouvert::after {
+  content: "ouvert";
+  position: absolute;
+  left: 50%; bottom: -.12em;
+  transform: translateX(-50%);
+  background: var(--parchemin);
+  color: var(--encre);
+  font-size: .2em;
+  padding: 0 .4em;
+  border-radius: .3em;
+}
+
+.selection {
+  position: absolute;
+  z-index: 5;
+  left: 8px; bottom: 8px;
+  width: min(300px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 12px;
+  color: var(--encre);
+  background: var(--parchemin);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .6);
+}
+.selection h2 { font-size: 1.3rem; }
+.selection p { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.selection div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ---------- Réserve ---------- */
+.reserve { display: flex; align-items: center; gap: 10px; padding: 10px 16px; min-height: 108px; }
+.nouveau-pion { flex: none; max-width: 110px; border: 2px dashed var(--laiton); height: 72px; }
+#liste-pions { display: flex; gap: 14px; list-style: none; margin: 0; padding: 6px 4px; overflow-x: auto; min-width: 0; }
+#liste-pions li { flex: none; width: 76px; display: grid; justify-items: center; gap: 4px; }
+#liste-pions .jeton { width: 58px; height: 58px; font-size: 58px; padding: 0; touch-action: pan-x; }
+#liste-pions .nom { font-size: .8rem; line-height: 1.1; padding: 1px 4px; background: none; border: 0; box-shadow: none; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline dotted; }
+#aide-reserve { margin: 0; opacity: .85; }
+.fantome { position: fixed; z-index: 20; width: 58px; height: 58px; font-size: 58px; margin: -29px; pointer-events: none; opacity: .85; }
+
+/* ---------- Fiche ennemi ---------- */
+.fiche {
+  position: fixed;
+  z-index: 10;
+  top: 0; right: 0; bottom: 0;
+  width: min(380px, 100%);
+  overflow: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--encre);
+  background: radial-gradient(ellipse at center, #f0e3bd 55%, #cbb27a);
+  border-left: 8px solid var(--noyer);
+  box-shadow: -12px 0 30px rgba(0, 0, 0, .6);
+}
+.fiche-tete { display: flex; justify-content: space-between; align-items: center; }
+.fiche > * { flex: none; }
+#liste-fiches { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+#liste-fiches button { width: 56px; height: 56px; padding: 0; background: var(--noyer) center / cover; }
+#liste-fiches button[aria-current="true"] { border: 3px solid var(--sang); }
+#fiche-detail { display: grid; gap: 10px; }
+#fiche-detail label { display: grid; gap: 2px; font-weight: 700; }
+.fiche-image { padding: 4px; background: var(--noyer); cursor: zoom-in; }
+.fiche-image img { display: block; width: 100%; }
+
+input[type="text"], textarea {
+  width: 100%;
+  padding: 6px 8px;
+  color: var(--encre);
+  background: #f6ebcb;
+  border: 1px solid #8a6a3a;
+  border-radius: 3px;
+}
+
+/* ---------- Fenêtres ---------- */
+dialog {
+  color: var(--encre);
+  background: var(--parchemin);
+  border: 6px solid var(--noyer);
+  border-radius: 8px;
+  max-width: min(680px, calc(100vw - 16px));
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+}
+dialog::backdrop { background: rgba(10, 5, 2, .7); }
+.atelier-corps { display: flex; flex-wrap: wrap; gap: 20px; margin: 12px 0; }
+.recadrage { display: grid; gap: 8px; justify-items: stretch; width: min(320px, 100%); }
+#toile { width: 100%; aspect-ratio: 1; touch-action: none; cursor: move; background: var(--noyer); border-radius: 4px; }
+.recadrage label { display: flex; gap: 8px; align-items: center; }
+#zoom { flex: 1; accent-color: var(--sang); }
+.reglages { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 12px; }
+fieldset { border: 1px solid #8a6a3a; border-radius: 3px; display: grid; gap: 4px; margin: 0; }
+#atelier-erreur { color: var(--sang); margin: 0; font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#btn-supprimer-pion { margin-right: auto; }
+#loupe { max-width: calc(100vw - 16px); text-align: center; }
+#loupe img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto 10px; }
+
+#message { position: fixed; z-index: 30; left: 50%; bottom: 120px; transform: translateX(-50%); pointer-events: none; background: var(--noyer); border: 1px solid var(--laiton); border-radius: 4px; padding: 8px 14px; max-width: calc(100% - 32px); }
+#message:empty { display: none; }
+
+@media (max-width: 700px) {
+  h1 { font-size: 1.4rem; }
+  .barre, .reserve { padding-inline: 8px; }
+  .barre button { font-size: .85rem; padding: 4px 8px; }
+  main { padding: 0 4px; }
+  .cadre { border-width: 8px; }
+  .cadre::before { inset: -8px; }
+  .outils { max-width: calc(50% - 32px); }
+  #aide-reserve { font-size: .85rem; }
+  .nouveau-pion { max-width: 80px; font-size: .85rem; padding: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monde.glisse { transition: none; }
+}
