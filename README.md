@@ -13,6 +13,7 @@ Ouvre `index.html` dans un navigateur, ou publie-le avec GitHub Pages
 - **Crayon** : active « Crayon », choisis une couleur et dessine sur la carte. « Annuler » (ou Ctrl+Z) et « Tout effacer » corrigent. Désactive le crayon pour redéplacer la carte et les pions.
 - **Pions** : « Créer un pion » importe une image, à recadrer dans le cercle. Clique sur un pion de la réserve ou fais-le glisser sur la carte. Un même pion peut être posé plusieurs fois. Clique sur son nom pour le modifier.
 - **Coffres** : image par défaut ou la tienne ; le contenu noté s'affiche quand tu ouvres le coffre.
+- **Dés** : « 🎲 Dés » ouvre le plateau (d4, d6, d8, d10, d12, d20, d100 ou un dé au nombre de faces choisi). Jusqu'à 20 dés à la fois, avec le détail, le total et les 5 derniers lancers.
 - **Fiche ennemi** : importe les images d'information, clique dessus pour les agrandir.
 
 ## Sauvegarde

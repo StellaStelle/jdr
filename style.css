@@ -192,6 +192,39 @@ main { min-height: 0; padding: 0 16px; display: flex; justify-content: center; }
 #aide-reserve { margin: 0; opacity: .85; }
 .fantome { position: fixed; z-index: 20; width: 58px; height: 58px; font-size: 58px; margin: -29px; pointer-events: none; opacity: .85; }
 
+/* ---------- Dés ---------- */
+.des {
+  position: fixed;
+  z-index: 8;
+  right: 12px; bottom: 12px;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--feutre);
+  border: 8px solid var(--noyer);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px var(--laiton), 0 12px 30px rgba(0, 0, 0, .7);
+}
+.des > * { flex: none; }
+.des-tete { display: flex; justify-content: space-between; align-items: center; }
+.des input { width: 4.5em; padding: 3px 6px; color: var(--encre); background: #f6ebcb; border: 1px solid #8a6a3a; border-radius: 3px; }
+.choix-des { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.choix-des button { padding: 0; height: 60px; background: none; border: 0; box-shadow: none; position: relative; }
+.choix-des svg { width: 100%; height: 100%; display: block; fill: var(--parchemin); stroke: var(--noyer); stroke-width: 3; stroke-linejoin: round; }
+.choix-des button:hover svg { fill: #ffe7a8; }
+.choix-des span { position: absolute; inset: 0; display: grid; place-content: center; color: var(--encre); font-weight: 700; font-size: .85rem; }
+.choix-des [data-faces="4"] span { padding-top: 14px; }
+#form-de { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: .9rem; }
+.resultat { display: grid; justify-items: center; text-align: center; padding: 6px; background: rgba(0, 0, 0, .3); border-radius: 6px; overflow-wrap: anywhere; }
+#total { font: 3rem/1.1 var(--titre); }
+#total.roule { animation: roule .4s linear; }
+@keyframes roule { 50% { transform: rotate(180deg) scale(.7); } 100% { transform: rotate(360deg); } }
+#historique { list-style: none; margin: 0; padding: 0; font-size: .85rem; opacity: .8; }
+
 /* ---------- Fiche ennemi ---------- */
 .fiche {
   position: fixed;
@@ -270,4 +303,5 @@ fieldset { border: 1px solid #8a6a3a; border-radius: 3px; display: grid; gap: 4p
 
 @media (prefers-reduced-motion: reduce) {
   .monde.glisse { transition: none; }
+  #total.roule { animation: none; }
 }

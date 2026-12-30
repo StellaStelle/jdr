@@ -16,6 +16,7 @@
       <button id="btn-sauver" type="button">Exporter la partie</button>
       <button id="btn-charger" type="button">Charger une partie</button>
       <button id="btn-nouveau" type="button">Nouvelle partie</button>
+      <button id="btn-des" type="button" class="laiton" aria-expanded="false" aria-controls="des">🎲 Dés</button>
       <button id="btn-fiche" type="button" class="laiton" aria-expanded="false" aria-controls="fiche">Fiche ennemi</button>
     </nav>
   </header>
@@ -61,6 +62,24 @@
     <ul id="liste-pions"></ul>
     <p id="aide-reserve">Tes pions apparaîtront ici. Clique dessus ou fais-les glisser sur la carte.</p>
   </footer>
+
+  <section id="des" class="des" aria-label="Lancer des dés" hidden>
+    <div class="des-tete">
+      <h2>Dés</h2>
+      <button type="button" id="btn-fermer-des">Fermer</button>
+    </div>
+    <label>Nombre de dés <input id="nb-des" type="number" min="1" max="20" value="1" inputmode="numeric"></label>
+    <div id="choix-des" class="choix-des"></div>
+    <form id="form-de">
+      <label>Autre dé : <input id="faces" type="number" min="2" max="1000" value="2" inputmode="numeric"> faces</label>
+      <button type="submit">Lancer</button>
+    </form>
+    <div class="resultat" aria-live="polite">
+      <strong id="total">–</strong>
+      <span id="detail">Choisis un dé pour le lancer.</span>
+    </div>
+    <ul id="historique" aria-label="Derniers lancers"></ul>
+  </section>
 
   <aside id="fiche" class="fiche" aria-label="Fiche ennemi" hidden>
     <div class="fiche-tete">

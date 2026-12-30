@@ -863,6 +863,67 @@ $('#btn-fiche-retirer').addEventListener('click', () => {
   dessinerFiches();
 });
 
+/* ---------- Dés ---------- */
+const DES = { // faces -> silhouette du dé
+  4: '50,6 96,88 4,88',
+  6: '14,14 86,14 86,86 14,86',
+  8: '50,3 92,50 50,97 8,50',
+  10: '50,3 95,42 50,97 5,42',
+  12: '50,3 95,36 78,92 22,92 5,36',
+  20: '50,3 91,26 91,74 50,97 9,74 9,26',
+  100: '30,5 70,5 95,30 95,70 70,95 30,95 5,70 5,30',
+};
+
+/* Tirage équitable de 1 à n */
+function tirer(n) {
+  const limite = Math.floor(2 ** 32 / n) * n;
+  const t = new Uint32Array(1);
+  do crypto.getRandomValues(t); while (t[0] >= limite);
+  return (t[0] % n) + 1;
+}
+
+const borner = (champ, min, max) => {
+  const v = Math.min(max, Math.max(min, Math.round(Number(champ.value)) || min));
+  champ.value = v;
+  return v;
+};
+
+function lancer(faces) {
+  const nb = borner($('#nb-des'), 1, 20);
+  const jets = Array.from({ length: nb }, () => tirer(faces));
+  const total = jets.reduce((a, b) => a + b, 0);
+  const nom = `${nb}d${faces}`;
+  $('#total').textContent = total;
+  $('#detail').textContent = nb > 1 ? `${nom} : ${jets.join(' + ')}` : nom;
+  // Relance l'animation
+  $('#total').classList.remove('roule');
+  void $('#total').offsetWidth;
+  $('#total').classList.add('roule');
+  const li = document.createElement('li');
+  li.textContent = `${nom} : ${total}`;
+  $('#historique').prepend(li);
+  while ($('#historique').children.length > 5) $('#historique').lastChild.remove();
+}
+
+for (const [faces, points] of Object.entries(DES)) {
+  const b = bouton('', () => lancer(Number(faces)));
+  b.dataset.faces = faces;
+  b.setAttribute('aria-label', `Lancer un d${faces}`);
+  b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="${points}"/></svg><span>d${faces}</span>`;
+  $('#choix-des').append(b);
+}
+
+function ouvrirDes(ouvert) {
+  $('#des').hidden = !ouvert;
+  $('#btn-des').setAttribute('aria-expanded', ouvert);
+}
+$('#btn-des').addEventListener('click', () => ouvrirDes($('#des').hidden));
+$('#btn-fermer-des').addEventListener('click', () => ouvrirDes(false));
+$('#form-de').addEventListener('submit', (e) => {
+  e.preventDefault();
+  lancer(borner($('#faces'), 2, 1000));
+});
+
 /* ---------- Exporter / charger / recommencer ---------- */
 const enTexte = (blob) => new Promise((ok, non) => {
   const r = new FileReader();
@@ -934,7 +995,7 @@ $('#btn-annuler').addEventListener('click', () => $('#atelier').close());
 
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.target.closest('input, textarea')) return;
-  if (e.key === 'Escape') { activerCrayon(false); selectionner(null); ouvrirFiche(false); }
+  if (e.key === 'Escape') { activerCrayon(false); selectionner(null); ouvrirFiche(false); ouvrirDes(false); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); annulerTrait(); }
   const dir = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' }[e.key];
   if (!dir || !etat.cellule) return;
